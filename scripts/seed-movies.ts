@@ -8,10 +8,11 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+require('dotenv').config({ path: '.env.local' });
 
 // ===== Configuration =====
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://jpkcywwrszbypoivftea.supabase.co';
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const TMDB_TOKEN = process.env.TMDB_API_KEY || '';
 if (!TMDB_TOKEN) {
   console.error('Missing TMDB_API_KEY environment variable.');

@@ -6,7 +6,11 @@
  * Usage: node scripts/seed-movies.js
  */
 
-const PROJECT_REF = 'jpkcywwrszbypoivftea';
+require('dotenv').config({ path: '.env.local' });
+
+const PROJECT_REF = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ?.replace('https://', '')
+  .replace('.supabase.co', '') || 'jpkcywwrszbypoivftea';
 const ACCESS_TOKEN = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const TMDB_TOKEN = process.env.TMDB_API_KEY || '';
 if (!TMDB_TOKEN) {

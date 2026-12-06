@@ -82,8 +82,8 @@ export default function MovieCard({ movie, fill = false }: MovieCardProps) {
         </div>
       </div>
 
-      {/* Text Below — fixed height for uniform cards */}
-      <div className="mt-2 px-0.5" style={{ height: '40px', overflow: 'hidden' }}>
+      {/* Text Below — consistent min-height without clipping 2-line titles + year */}
+      <div className="mt-2 px-0.5 min-h-[44px]">
         <h3 className="text-xs font-medium text-dark-200 group-hover:text-white transition-colors line-clamp-2 leading-snug">
           {movie.title}
         </h3>

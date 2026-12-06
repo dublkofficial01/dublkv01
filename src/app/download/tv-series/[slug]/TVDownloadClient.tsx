@@ -70,21 +70,18 @@ export default function TVDownloadClient({ series }: TVDownloadClientProps) {
   const episodes = currentSeason?.episodes || [];
   const currentEpisode = episodes[selectedEpisodeIdx] || episodes[0];
 
-  // Extract episode links or demonstration fallbacks
+  // Extract only configured episode download links (ignore empty or '#' placeholders)
   const rawEpisodeLinks = currentEpisode?.download_links || [];
-  const displayLinks: DownloadLinkItem[] = rawEpisodeLinks.length > 0 ? rawEpisodeLinks : [
-    { quality: '720p', label: '720p Download link 1', url: '#' },
-    { quality: '720p', label: '720p Download link 2 Fast', url: '#' },
-    { quality: '1080p', label: '1080 Download link 1', url: '#' },
-    { quality: '1080p', label: '1080 Download link 2 Fast', url: '#' },
-  ];
+  const displayLinks: DownloadLinkItem[] = rawEpisodeLinks.filter(
+    (l) => l && typeof l.url === 'string' && l.url.trim() !== '' && l.url.trim() !== '#'
+  );
 
   const qualities = Array.from(new Set(displayLinks.map(l => (l.quality || '720p').trim())));
 
   return (
     <div className="min-h-screen bg-dark-950 text-white page-enter">
       {/* Hero Section */}
-      <section className="relative h-[35vh] sm:h-[45vh] lg:h-[50vh] w-full overflow-hidden">
+      <section className="relative min-h-[240px] h-[34vh] sm:h-[42vh] lg:h-[48vh] w-full overflow-hidden">
         {series.backdrop_url ? (
           <Image
             src={series.backdrop_url}
@@ -102,7 +99,7 @@ export default function TVDownloadClient({ series }: TVDownloadClientProps) {
       </section>
 
       {/* Content Area */}
-      <div className="relative -mt-40 sm:-mt-52 lg:-mt-60 z-10 pb-20">
+      <div className="relative -mt-28 sm:-mt-44 lg:-mt-52 z-10 pb-20">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
 
           {/* Header Card */}
@@ -216,67 +213,69 @@ export default function TVDownloadClient({ series }: TVDownloadClientProps) {
               </div>
             </div>
 
-            {qualities.map((quality) => {
-              const linksInQuality = displayLinks.filter((l) => (l.quality || '720p') === quality);
-              return (
-                <div key={quality} className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <span className="px-3 py-1 rounded-lg text-xs font-black bg-gradient-to-r from-blue-600 to-indigo-600 text-white tracking-wider uppercase">
-                      {quality} HD QUALITY
-                    </span>
-                    <div className="flex-1 h-px bg-white/10" />
-                  </div>
+            {displayLinks.length === 0 ? (
+              <div className="text-center py-10 rounded-2xl bg-dark-800/50 border border-white/10">
+                <p className="text-dark-300 font-medium text-sm">No download links available for this episode yet.</p>
+                <p className="text-dark-500 text-xs mt-1">Download links will appear here once added.</p>
+              </div>
+            ) : (
+              qualities.map((quality) => {
+                const linksInQuality = displayLinks.filter((l) => (l.quality || '720p') === quality);
+                return (
+                  <div key={quality} className="space-y-4">
+                    <div className="flex items-center gap-2">
+                      <span className="px-3 py-1 rounded-lg text-xs font-black bg-gradient-to-r from-blue-600 to-indigo-600 text-white tracking-wider uppercase">
+                        {quality} HD QUALITY
+                      </span>
+                      <div className="flex-1 h-px bg-white/10" />
+                    </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {linksInQuality.map((link, idx) => {
-                      const isFast = link.label.toLowerCase().includes('fast');
-                      return (
-                        <a
-                          key={idx}
-                          href={link.url !== '#' ? link.url : undefined}
-                          target={link.url !== '#' ? '_blank' : undefined}
-                          rel="noopener noreferrer"
-                          onClick={(e) => {
-                            if (link.url === '#') {
-                              e.preventDefault();
-                              alert(`This demo download link (${link.label}) for Episode ${currentEpisode?.episode_number || selectedEpisodeIdx + 1} can be configured from the Admin Panel.`);
-                            }
-                          }}
-                          className={`relative group flex items-center justify-between p-4 rounded-2xl border transition-all duration-300 ${
-                            isFast
-                              ? 'bg-gradient-to-r from-emerald-950/40 via-dark-800/80 to-dark-800/80 border-emerald-500/30 hover:border-emerald-400 shadow-lg hover:shadow-emerald-500/10'
-                              : 'bg-dark-800/80 border-white/10 hover:border-blue-500/40 shadow-lg hover:shadow-blue-500/10'
-                          } hover:-translate-y-0.5`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${
-                              isFast ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
-                            }`}>
-                              {isFast ? '⚡' : '🚀'}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {linksInQuality.map((link, idx) => {
+                        const isFast = link.label.toLowerCase().includes('fast');
+                        return (
+                          <a
+                            key={idx}
+                            data-no-frost="true"
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`relative group flex items-center justify-between p-4 rounded-2xl border transition-all duration-300 ${
+                              isFast
+                                ? 'bg-gradient-to-r from-emerald-950/40 via-dark-800/80 to-dark-800/80 border-emerald-500/30 hover:border-emerald-400 shadow-lg hover:shadow-emerald-500/10'
+                                : 'bg-dark-800/80 border-white/10 hover:border-blue-500/40 shadow-lg hover:shadow-blue-500/10'
+                            } hover:-translate-y-0.5`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${
+                                isFast ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                              }`}>
+                                {isFast ? '⚡' : '🚀'}
+                              </div>
+                              <div>
+                                <h3 className="font-semibold text-white group-hover:text-blue-300 transition-colors text-sm sm:text-base">
+                                  {link.label}
+                                </h3>
+                                <p className="text-xs text-dark-400">Episode Direct Mirror</p>
+                              </div>
                             </div>
-                            <div>
-                              <h3 className="font-semibold text-white group-hover:text-blue-300 transition-colors text-sm sm:text-base">
-                                {link.label}
-                              </h3>
-                              <p className="text-xs text-dark-400">Episode Direct Mirror</p>
-                            </div>
-                          </div>
 
-                          <div className="flex items-center gap-2">
-                            <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-500 text-xs font-bold text-dark-200 transition-all flex items-center gap-1.5">
-                              <span>Download</span>
-                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                              </svg>
-                            </span>
-                          </div>
-                        </a>
-                      );
-                    })}
+                            <div className="flex items-center gap-2">
+                              <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-500 text-xs font-bold text-dark-200 transition-all flex items-center gap-1.5">
+                                <span>Download</span>
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                                </svg>
+                              </span>
+                            </div>
+                          </a>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
 
         </div>

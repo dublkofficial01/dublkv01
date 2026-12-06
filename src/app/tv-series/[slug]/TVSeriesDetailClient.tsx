@@ -124,8 +124,8 @@ export default function TVSeriesDetailClient({ series, relatedSeries, credits }:
 
   return (
     <div className="page-enter">
-      {/* Hero Section — compact, content pushed up */}
-      <section className="relative h-[35vh] sm:h-[45vh] lg:h-[50vh] w-full overflow-hidden">
+      {/* Hero Section — compact, safe height on mobile */}
+      <section className="relative min-h-[260px] h-[36vh] sm:h-[45vh] lg:h-[50vh] w-full overflow-hidden">
         {series.backdrop_url ? (
           <Image
             src={series.backdrop_url}
@@ -142,8 +142,8 @@ export default function TVSeriesDetailClient({ series, relatedSeries, credits }:
         <div className="absolute inset-0 bg-gradient-to-t from-dark-950 via-dark-950/50 to-dark-950/10" />
       </section>
 
-      {/* Content — overlaps hero with larger negative margin */}
-      <div className="relative -mt-48 sm:-mt-56 lg:-mt-64 z-10">
+      {/* Content — overlaps hero safely below fixed navbar */}
+      <div className="relative -mt-32 sm:-mt-48 lg:-mt-56 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row gap-8">
             {/* Poster */}

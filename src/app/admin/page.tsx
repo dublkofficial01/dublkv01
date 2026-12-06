@@ -1296,17 +1296,18 @@ export default function AdminPage() {
                   {/* Movie Server Drawer */}
                   {editingMovie === movie.id && (
                     <div className="border-t border-white/5 p-6 bg-dark-900/50 space-y-6 animate-fade-in">
-                      {/* Free Servers */}
+                      {/* Streaming Servers */}
                       <div>
-                        <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                           <label className="text-xs font-bold text-green-400 uppercase tracking-wider">
-                            🎬 Free Servers (With Ads)
+                            🎬 Streaming Servers
                           </label>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-[11px] text-dark-400">Quick Add:</span>
                             <button onClick={() => addServer('free', 'VOE')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200">+ VOE</button>
                             <button onClick={() => addServer('free', 'Abyss')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200">+ Abyss</button>
                             <button onClick={() => addServer('free', 'Doodstream')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200">+ Doodstream</button>
+                            <button onClick={() => addServer('free', 'Google Drive')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200">+ Google Drive</button>
                           </div>
                         </div>
 
@@ -1340,58 +1341,6 @@ export default function AdminPage() {
                                 value={server.input_type === 'embed' ? (server.embed_code || '') : (server.url || '')}
                                 onChange={(e) => updateServer('free', idx, server.input_type === 'embed' ? 'embed_code' : 'url', e.target.value)}
                                 placeholder={server.input_type === 'embed' ? '<iframe src="..." ...></iframe>' : 'https://stream-url.com/embed/...'}
-                                className="w-full px-3 py-2 rounded-lg bg-dark-950 border border-white/10 text-white text-xs font-mono"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* VIP Servers */}
-                      <div>
-                        <div className="flex items-center justify-between mb-3">
-                          <label className="text-xs font-bold text-brand-400 uppercase tracking-wider">
-                            👑 VIP Servers (Ad-Free)
-                          </label>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-dark-400">Quick Add:</span>
-                            <button onClick={() => addServer('vip', 'Google Drive')} className="px-2.5 py-1 text-xs rounded bg-brand-500/10 text-brand-300 border border-brand-500/20">+ Google Drive</button>
-                            <button onClick={() => addServer('vip', 'VOE')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200">+ VOE</button>
-                            <button onClick={() => addServer('vip', 'Abyss')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200">+ Abyss</button>
-                            <button onClick={() => addServer('vip', 'Doodstream')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200">+ Doodstream</button>
-                          </div>
-                        </div>
-
-                        <div className="space-y-3">
-                          {editForm.vip_servers.map((server, idx) => (
-                            <div key={server.id || idx} className="p-3.5 rounded-xl bg-dark-800/80 border border-white/5 space-y-2">
-                              <div className="flex items-center justify-between gap-3">
-                                <input
-                                  type="text"
-                                  value={server.name}
-                                  onChange={(e) => updateServer('vip', idx, 'name', e.target.value)}
-                                  placeholder="Server Name (e.g. VIP Server 1)"
-                                  className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white text-xs font-semibold"
-                                />
-                                <div className="flex items-center gap-2">
-                                  <select
-                                    value={server.input_type}
-                                    onChange={(e) => updateServer('vip', idx, 'input_type', e.target.value as any)}
-                                    className="px-2.5 py-1 rounded bg-dark-900 border border-white/10 text-white text-xs"
-                                  >
-                                    <option value="url">Direct URL</option>
-                                    <option value="embed">Embed HTML Code</option>
-                                  </select>
-                                  <button onClick={() => moveServer('vip', idx, 'up')} disabled={idx === 0} className="px-2 py-1 bg-white/5 text-xs rounded disabled:opacity-30">▲</button>
-                                  <button onClick={() => moveServer('vip', idx, 'down')} disabled={idx === editForm.vip_servers.length - 1} className="px-2 py-1 bg-white/5 text-xs rounded disabled:opacity-30">▼</button>
-                                  <button onClick={() => removeServer('vip', idx)} className="px-2 py-1 bg-red-500/10 text-red-400 text-xs rounded">✕</button>
-                                </div>
-                              </div>
-                              <input
-                                type="text"
-                                value={server.input_type === 'embed' ? (server.embed_code || '') : (server.url || '')}
-                                onChange={(e) => updateServer('vip', idx, server.input_type === 'embed' ? 'embed_code' : 'url', e.target.value)}
-                                placeholder={server.input_type === 'embed' ? '<iframe src="..." ...></iframe>' : 'Google Drive / Direct URL'}
                                 className="w-full px-3 py-2 rounded-lg bg-dark-950 border border-white/10 text-white text-xs font-mono"
                               />
                             </div>
@@ -1777,55 +1726,31 @@ export default function AdminPage() {
                       <h4 className="text-sm font-bold text-white">
                         Servers for Season {tvEditForm.seasons[selectedSeasonIdx].season_number} — Episode {tvEditForm.seasons[selectedSeasonIdx].episodes[selectedEpisodeIdx].episode_number}
                       </h4>
-                      {/* Sub-tabs for Free vs VIP Episode Servers */}
-                      <div className="flex items-center gap-1 bg-dark-900/80 p-1 rounded-xl border border-white/10">
-                        <button
-                          onClick={() => setTvServerTab('free')}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                            tvServerTab === 'free'
-                              ? 'bg-[#00ff73] text-black shadow-md'
-                              : 'text-dark-400 hover:text-white'
-                          }`}
-                        >
-                          🎬 Normal Servers (Free)
-                        </button>
-                        <button
-                          onClick={() => setTvServerTab('vip')}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                            tvServerTab === 'vip'
-                              ? 'bg-brand-500 text-white shadow-md'
-                              : 'text-dark-400 hover:text-white'
-                          }`}
-                        >
-                          👑 VIP Servers (Ad-Free)
-                        </button>
-                      </div>
                     </div>
 
                     {/* Quick Add Server Bar for Episode */}
                     <div className="flex items-center justify-between gap-2 flex-wrap bg-dark-900/60 p-2.5 rounded-xl border border-white/5">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[11px] font-bold text-dark-400">Quick Add ({tvServerTab === 'vip' ? 'VIP' : 'Normal'}):</span>
-                        <button onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, tvServerTab, 'Doodstream')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200 border border-white/10">+ Doodstream</button>
-                        <button onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, tvServerTab, 'VOE')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200 border border-white/10">+ VOE</button>
-                        <button onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, tvServerTab, 'Google Drive')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200 border border-white/10">+ Google Drive</button>
-                        <button onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, tvServerTab)} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200 border border-white/10">+ Custom Server</button>
+                        <span className="text-[11px] font-bold text-dark-400">Quick Add:</span>
+                        <button onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', 'Doodstream')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200 border border-white/10">+ Doodstream</button>
+                        <button onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', 'VOE')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200 border border-white/10">+ VOE</button>
+                        <button onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', 'Google Drive')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200 border border-white/10">+ Google Drive</button>
+                        <button onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200 border border-white/10">+ Custom Server</button>
                       </div>
                     </div>
 
                     {/* Episode Server Cards */}
                     {(() => {
                       const ep = tvEditForm.seasons[selectedSeasonIdx].episodes[selectedEpisodeIdx];
-                      const serverList = tvServerTab === 'vip' ? (ep.vip_servers || []) : (ep.servers || []);
-                      const isVip = tvServerTab === 'vip';
+                      const serverList = ep.servers || [];
 
                       if (serverList.length === 0) {
                         return (
                           <div className="text-center py-8 border border-dashed border-white/10 rounded-xl bg-dark-900/40">
-                            <p className="text-xs text-dark-400 mb-2">No {isVip ? 'VIP' : 'Normal'} servers added for this episode yet.</p>
+                            <p className="text-xs text-dark-400 mb-2">No servers added for this episode yet.</p>
                             <button
-                              onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, tvServerTab)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-bold ${isVip ? 'bg-brand-500 text-white' : 'bg-[#00ff73] text-black'}`}
+                              onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free')}
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#00ff73] text-black"
                             >
                               + Add First Server
                             </button>
@@ -1842,22 +1767,22 @@ export default function AdminPage() {
                                 <div className="flex items-center justify-between gap-2">
                                   <input
                                     type="text"
-                                    value={server.name || (isVip ? `VIP SERVER ${srvIdx + 1}` : `SERVER ${srvIdx + 1}`)}
-                                    onChange={(e) => updateTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, tvServerTab, srvIdx, 'name', e.target.value)}
+                                    value={server.name || `SERVER ${srvIdx + 1}`}
+                                    onChange={(e) => updateTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', srvIdx, 'name', e.target.value)}
                                     placeholder="Server Name (e.g. Doodstream)"
                                     className="px-2.5 py-1 rounded bg-dark-900 border border-white/10 text-white text-xs font-bold focus:outline-none"
                                   />
                                   <div className="flex items-center gap-1.5">
                                     <select
                                       value={server.input_type || 'url'}
-                                      onChange={(e) => updateTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, tvServerTab, srvIdx, 'input_type', e.target.value as any)}
+                                      onChange={(e) => updateTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', srvIdx, 'input_type', e.target.value as any)}
                                       className="text-[11px] bg-dark-900 text-white rounded px-2 py-1 border border-white/10 focus:outline-none"
                                     >
                                       <option value="url">Direct URL</option>
                                       <option value="embed">Embed Code</option>
                                     </select>
                                     <button
-                                      onClick={() => moveTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, tvServerTab, srvIdx, 'up')}
+                                      onClick={() => moveTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', srvIdx, 'up')}
                                       disabled={srvIdx === 0}
                                       className="px-1.5 py-0.5 bg-white/5 hover:bg-white/10 text-xs rounded disabled:opacity-30 text-white"
                                       title="Move Up"
@@ -1865,7 +1790,7 @@ export default function AdminPage() {
                                       ▲
                                     </button>
                                     <button
-                                      onClick={() => moveTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, tvServerTab, srvIdx, 'down')}
+                                      onClick={() => moveTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', srvIdx, 'down')}
                                       disabled={srvIdx === serverList.length - 1}
                                       className="px-1.5 py-0.5 bg-white/5 hover:bg-white/10 text-xs rounded disabled:opacity-30 text-white"
                                       title="Move Down"
@@ -1873,7 +1798,7 @@ export default function AdminPage() {
                                       ▼
                                     </button>
                                     <button
-                                      onClick={() => removeTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, tvServerTab, srvIdx)}
+                                      onClick={() => removeTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', srvIdx)}
                                       className="px-2 py-0.5 rounded bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs font-bold transition-colors"
                                       title="Delete this server"
                                     >
@@ -1885,9 +1810,9 @@ export default function AdminPage() {
                                 <input
                                   type="text"
                                   value={isEmbed ? (server.embed_code || '') : (server.url || '')}
-                                  onChange={(e) => updateTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, tvServerTab, srvIdx, isEmbed ? 'embed_code' : 'url', e.target.value)}
-                                  placeholder={isEmbed ? '<iframe src="..." ...></iframe>' : isVip ? 'Google Drive / Direct URL / Doodstream' : 'https://stream-url.com/embed/...'}
-                                  className={`w-full px-3 py-2 rounded-lg bg-dark-950 border border-white/10 text-white text-xs font-mono placeholder-dark-500 focus:outline-none ${isVip ? 'focus:border-brand-400' : 'focus:border-[#00ff73]'}`}
+                                  onChange={(e) => updateTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', srvIdx, isEmbed ? 'embed_code' : 'url', e.target.value)}
+                                  placeholder={isEmbed ? '<iframe src="..." ...></iframe>' : 'https://stream-url.com/embed/...'}
+                                  className="w-full px-3 py-2 rounded-lg bg-dark-950 border border-white/10 text-white text-xs font-mono placeholder-dark-500 focus:outline-none focus:border-[#00ff73]"
                                 />
                               </div>
                             );

@@ -46,7 +46,7 @@ export default function HeroBanner({ movies }: HeroBannerProps) {
   const movie = movies[currentIndex];
 
   return (
-    <section className="relative min-h-[480px] sm:min-h-[540px] lg:h-[75vh] w-full overflow-hidden">
+    <section className="relative min-h-[480px] sm:min-h-[540px] lg:min-h-[600px] lg:h-[75vh] lg:max-h-[820px] w-full overflow-hidden">
       {/* Background Image */}
       <div className={`absolute inset-0 transition-opacity duration-500 ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}>
         {movie.backdrop_url ? (
@@ -69,8 +69,8 @@ export default function HeroBanner({ movies }: HeroBannerProps) {
       <div className="absolute inset-0 bg-gradient-to-t from-dark-950 via-dark-950/10 to-transparent" />
       <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-dark-950 to-transparent" />
 
-      {/* Content — centred vertically so it sits high, not at the very bottom */}
-      <div className="relative h-full flex items-center pt-20 sm:pt-16 pb-6 sm:pb-0">
+      {/* Content — centred vertically with safe bottom clearance for overlapping rows */}
+      <div className="relative h-full flex items-center pt-20 sm:pt-24 pb-14 sm:pb-16 lg:pb-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <div className={`max-w-2xl transition-all duration-500 ${isTransitioning ? 'opacity-0 translate-y-4' : 'opacity-100 translate-y-0'}`}>
             {/* Sinhala Dubbed Badge */}
@@ -138,7 +138,7 @@ export default function HeroBanner({ movies }: HeroBannerProps) {
 
       {/* Slide Indicators */}
       {movies.length > 1 && (
-        <div className="absolute bottom-8 right-8 flex items-center gap-2">
+        <div className="absolute bottom-4 right-4 sm:bottom-8 sm:right-8 flex items-center gap-2">
           {movies.map((_, index) => (
             <button
               key={index}

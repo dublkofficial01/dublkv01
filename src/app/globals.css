@@ -146,8 +146,8 @@
 }
 
 /* Seasonal Winter Theme (Nov 30 - Jan 5): Real Ice Cracks, Frost & Snow Caps */
-html.winter-season button[class*="bg-gradient"].relative::before,
-html.winter-season a[class*="bg-gradient"].relative::before {
+html.winter-season button[class*="bg-gradient"].relative:not([data-no-frost])::before,
+html.winter-season a[class*="bg-gradient"].relative:not([data-no-frost])::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -162,8 +162,8 @@ html.winter-season a[class*="bg-gradient"].relative::before {
   opacity: 0.28;
 }
 
-html.winter-season button[class*="bg-gradient"].relative::after,
-html.winter-season a[class*="bg-gradient"].relative::after {
+html.winter-season button[class*="bg-gradient"].relative:not([data-no-frost])::after,
+html.winter-season a[class*="bg-gradient"].relative:not([data-no-frost])::after {
   content: '';
   position: absolute;
   top: -4px;
@@ -180,8 +180,8 @@ html.winter-season a[class*="bg-gradient"].relative::after {
   filter: drop-shadow(0 1px 2px rgba(186, 230, 253, 0.55));
 }
 
-html.winter-season button[class*="bg-gradient"].relative,
-html.winter-season a[class*="bg-gradient"].relative {
+html.winter-season button[class*="bg-gradient"].relative:not([data-no-frost]),
+html.winter-season a[class*="bg-gradient"].relative:not([data-no-frost]) {
   box-shadow:
     inset 0 1.5px 2px rgba(255, 255, 255, 0.72),
     inset 0 -1px 2px rgba(186, 230, 253, 0.3),

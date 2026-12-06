@@ -283,7 +283,7 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
         </div>
 
         {/* BOTTOM: MOVIE STATUS CARD */}
-        <div className="winter-ice-panel relative w-full bg-dark-900/90 border border-white/10 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-xl">
+        <div className="winter-ice-panel relative w-full bg-dark-900/90 border border-white/10 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 sm:gap-5 shadow-xl">
           <div className="min-w-0">
             <span className="text-xs font-extrabold text-[#00ff73] tracking-widest uppercase block mb-1">
               FULL MOVIE STREAMING

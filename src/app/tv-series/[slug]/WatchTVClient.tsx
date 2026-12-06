@@ -326,7 +326,7 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
             {/* 3. EPISODES Selector Grid */}
             <div>
               <h3 className="text-xs font-bold text-gray-400 tracking-wider uppercase mb-2">EPISODES</h3>
-              <div className="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 max-h-[340px] overflow-y-auto pr-1 scrollbar-hide">
+              <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 max-h-[340px] overflow-y-auto pr-1 scrollbar-hide">
                 {currentSeason.episodes.map((ep, idx) => {
                   const isActive = idx === activeEpisodeIdx;
                   const isUnreleased = ep.is_unreleased;
@@ -369,7 +369,7 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
         </div>
 
         {/* BOTTOM: SERIES FINISHED / STATUS CARD */}
-        <div className="winter-ice-panel relative w-full bg-dark-900/90 border border-white/10 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-xl">
+        <div className="winter-ice-panel relative w-full bg-dark-900/90 border border-white/10 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 sm:gap-5 shadow-xl">
           <div className="min-w-0">
             <span className="text-xs font-extrabold text-[#00ff73] tracking-widest uppercase block mb-1">
               SERIES {seriesStatus.toUpperCase() === 'COMPLETED' ? 'FINISHED' : 'ONGOING'}

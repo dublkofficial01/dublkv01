@@ -33,7 +33,7 @@ export default function TVSeriesCard({ series, fill = false }: TVSeriesCardProps
     >
       {/* Poster Container — strict 2:3 aspect ratio */}
       <div
-        className="relative rounded-xl overflow-hidden bg-dark-800 shadow-lg group-hover:shadow-2xl group-hover:shadow-brand-500/20 transition-all duration-500 border border-white/5"
+        className="winter-frost-card relative rounded-xl overflow-hidden bg-dark-800 shadow-lg group-hover:shadow-2xl group-hover:shadow-brand-500/20 transition-all duration-500 border border-white/5"
         style={{ width: '100%', paddingBottom: '150%', position: 'relative' }}
       >
         {/* Image */}

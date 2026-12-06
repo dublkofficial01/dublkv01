@@ -32,7 +32,7 @@ export default function ComingSoonCard({ item, fill = false }: ComingSoonCardPro
     >
       {/* Poster Container — strict 2:3 aspect ratio */}
       <div
-        className="relative rounded-xl overflow-hidden bg-dark-800 shadow-lg border border-brand-500/20 group-hover:border-brand-500/40 transition-all duration-500"
+        className="winter-frost-card relative rounded-xl overflow-hidden bg-dark-800 shadow-lg border border-brand-500/20 group-hover:border-brand-500/40 transition-all duration-500"
         style={{ width: '100%', paddingBottom: '150%', position: 'relative' }}
       >
         {/* Poster Image */}

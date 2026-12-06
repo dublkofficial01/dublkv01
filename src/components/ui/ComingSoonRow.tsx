@@ -40,9 +40,9 @@ export default function ComingSoonRow({
   if (!comingSoonItems || comingSoonItems.length === 0) return null;
 
   return (
-    <section className="relative group/row">
+    <section className="relative group/row max-w-7xl mx-auto px-5 sm:px-8 lg:px-10">
       {/* Section Header */}
-      <div className="flex items-center gap-3 mb-4 px-4 sm:px-6 lg:px-8">
+      <div className="flex items-center gap-3 mb-4">
         {icon && <span className="text-xl">{icon}</span>}
         <h2 className="text-lg sm:text-xl font-display font-bold text-white flex items-center gap-2">
           <span>{title}</span>
@@ -90,7 +90,7 @@ export default function ComingSoonRow({
         <div
           ref={scrollRef}
           onScroll={checkScroll}
-          className="flex items-start gap-3 sm:gap-4 overflow-x-auto scrollbar-hide px-4 sm:px-6 lg:px-8 pb-4 snap-x snap-mandatory"
+          className="flex items-start gap-3 sm:gap-4 overflow-x-auto scrollbar-hide pb-4 snap-x snap-mandatory"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {comingSoonItems.map((item) => (

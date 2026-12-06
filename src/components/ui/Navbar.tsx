@@ -169,7 +169,7 @@ export default function Navbar() {
               ) : (
                 <button
                   onClick={() => openAuthModal()}
-                  className="px-5 py-2 text-sm font-medium text-white bg-gradient-to-r from-brand-600 to-brand-500 rounded-xl hover:from-brand-500 hover:to-brand-400 shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 transition-all duration-200"
+                  className="relative px-5 py-2 text-sm font-medium text-white bg-gradient-to-r from-brand-600 to-brand-500 rounded-xl hover:from-brand-500 hover:to-brand-400 shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 transition-all duration-200"
                 >
                   Sign In
                 </button>

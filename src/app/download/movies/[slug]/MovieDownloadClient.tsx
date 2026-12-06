@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 
 export interface DownloadLinkItem {
   id?: string;
@@ -71,19 +70,6 @@ export default function MovieDownloadClient({ movie }: MovieDownloadClientProps)
         )}
         <div className="absolute inset-0 bg-gradient-to-r from-dark-950 via-dark-950/80 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-dark-950 via-dark-950/60 to-dark-950/20" />
-
-        {/* Back Link */}
-        <div className="absolute top-6 left-4 sm:left-8 z-20">
-          <Link
-            href={`/movies/${movie.slug}`}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-dark-900/80 border border-white/10 text-dark-200 hover:text-white hover:bg-dark-800 transition-all text-sm font-medium backdrop-blur-md"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
-            <span>Back to Details</span>
-          </Link>
-        </div>
       </section>
 
       {/* Content Area */}

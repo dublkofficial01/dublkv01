@@ -29,7 +29,7 @@ export default function MovieCard({ movie, fill = false }: MovieCardProps) {
     >
       {/* Poster Container — strict 2:3 aspect ratio enforced via padding-bottom */}
       <div
-        className="relative rounded-xl overflow-hidden bg-dark-800 shadow-lg group-hover:shadow-2xl group-hover:shadow-brand-500/20 transition-all duration-500"
+        className="winter-frost-card relative rounded-xl overflow-hidden bg-dark-800 shadow-lg group-hover:shadow-2xl group-hover:shadow-brand-500/20 transition-all duration-500"
         style={{ width: '100%', paddingBottom: '150%', position: 'relative' }}
       >
         {/* Image */}

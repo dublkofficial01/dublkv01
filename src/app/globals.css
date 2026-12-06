@@ -120,3 +120,143 @@
 .animate-toast-exit {
   animation: toastExit 0.4s cubic-bezier(0.06, 0.71, 0.55, 1) forwards;
 }
+
+/* Facebook Live-style floating emoji reaction */
+@keyframes fbLiveFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.5) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--drift-x, 0px) * 0.3), -18px) scale(1.25) rotate(var(--rot, -8deg));
+  }
+  55% {
+    opacity: 0.95;
+    transform: translate(calc(-50% - var(--drift-x, 0px) * 0.5), -56px) scale(1.05) rotate(calc(var(--rot, 8deg) * -0.7));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift-x, 0px)), -105px) scale(0.7) rotate(var(--rot, 10deg));
+  }
+}
+
+.animate-fb-react {
+  animation: fbLiveFloat 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Seasonal Winter Theme (Nov 30 - Jan 5): Real Ice Cracks, Frost & Snow Caps */
+html.winter-season button[class*="bg-gradient"].relative::before,
+html.winter-season a[class*="bg-gradient"].relative::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 19;
+  background-image: url('/winter/ice-cracks.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.28;
+}
+
+html.winter-season button[class*="bg-gradient"].relative::after,
+html.winter-season a[class*="bg-gradient"].relative::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 12px;
+  right: 12px;
+  height: 8px;
+  pointer-events: none;
+  z-index: 20;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'%3E%3Cpath d='M0,8 C5,8 10,3 18,3 C26,3 31,5.5 39,4 C47,2.5 54,1.5 62,3.2 C70,4.8 78,2 88,3 C98,4 105,2.5 112,4.5 C116,5.8 118,8 120,8 L120,9 C108,9 96,7.5 84,8.2 C72,8.8 60,7.5 48,8.2 C36,8.8 24,7.5 12,8.2 C6,8.6 2,8.5 0,9 Z' fill='%23f0f9ff' fill-opacity='0.95'/%3E%3C/svg%3E");
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
+  filter: drop-shadow(0 1px 2px rgba(186, 230, 253, 0.55));
+}
+
+html.winter-season button[class*="bg-gradient"].relative,
+html.winter-season a[class*="bg-gradient"].relative {
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.72),
+    inset 0 -1px 2px rgba(186, 230, 253, 0.3),
+    0 4px 18px rgba(125, 211, 252, 0.25);
+}
+
+/* Real frosted ice border on Movie, TV Series & Coming Soon poster cards */
+html.winter-season .winter-frost-card {
+  box-shadow:
+    inset 0 0 0 1px rgba(224, 242, 254, 0.3),
+    inset 0 1.5px 3px rgba(255, 255, 255, 0.45);
+}
+
+html.winter-season .winter-frost-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  border-radius: inherit;
+  background-image: url('/winter/ice-frost-frame.jpg');
+  background-size: 108% 106%;
+  background-position: center;
+  background-repeat: no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.38;
+  -webkit-mask-image: radial-gradient(ellipse 84% 88% at 50% 50%, transparent 68%, black 100%);
+  mask-image: radial-gradient(ellipse 84% 88% at 50% 50%, transparent 68%, black 100%);
+}
+
+/* Real frosted ice corners + top snow ridge on wide dark panels (e.g. watch name bar) */
+html.winter-season .winter-ice-panel {
+  border-color: rgba(224, 242, 254, 0.28);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.42),
+    0 12px 32px rgba(2, 6, 23, 0.6);
+}
+
+html.winter-season .winter-ice-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  border-radius: inherit;
+  background-image:
+    url('/winter/ice-frost-frame.jpg'),
+    url('/winter/ice-cracks.jpg');
+  background-size: 280px 180px, 320px 320px;
+  background-position: right bottom, left top;
+  background-repeat: repeat-y, repeat;
+  mix-blend-mode: screen;
+  opacity: 0.36;
+  -webkit-mask-image:
+    radial-gradient(ellipse 240px 130% at 0% 50%, black 0%, transparent 78%),
+    radial-gradient(ellipse 240px 130% at 100% 50%, black 0%, transparent 78%);
+  -webkit-mask-composite: source-over;
+  mask-image:
+    radial-gradient(ellipse 240px 130% at 0% 50%, black 0%, transparent 78%),
+    radial-gradient(ellipse 240px 130% at 100% 50%, black 0%, transparent 78%);
+}
+
+html.winter-season .winter-ice-panel::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 16px;
+  right: 16px;
+  height: 9px;
+  pointer-events: none;
+  z-index: 2;
+  background-repeat: repeat-x;
+  background-size: 240px 9px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 10' preserveAspectRatio='none'%3E%3Cpath d='M0,8 C10,3 18,2 28,5 C38,8 46,3 58,4 C70,5 78,1 92,4 C106,7 114,2 128,4 C142,6 152,2 166,4 C180,6 190,2 204,4 C218,6 228,3 240,6 L240,8 C220,8.5 200,7.5 180,8.2 C160,9 140,7.5 120,8.2 C100,9 80,7.5 60,8.2 C40,8.8 20,7.8 0,8.5 Z' fill='%23f0f9ff' fill-opacity='0.94'/%3E%3C/svg%3E");
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+  filter: drop-shadow(0 1px 2px rgba(186, 230, 253, 0.5));
+}

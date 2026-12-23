@@ -38,7 +38,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
   const movie = await getMovie(params.slug);
   if (!movie) notFound();
 
-  const isFreeMode = searchParams.mode === 'free';
+  const isFreeMode = searchParams.mode !== 'vip' && searchParams.mode !== 'datafree';
 
   return (
     <Suspense fallback={

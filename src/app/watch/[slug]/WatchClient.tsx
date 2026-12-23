@@ -9,6 +9,8 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import PricingModal from '@/components/payment/PricingModal';
 import DataFreeNoticeModal from '@/components/ui/DataFreeNoticeModal';
 import StreamScoreAndReactions from '@/components/ui/StreamScoreAndReactions';
+import StreamVersionButtons from '@/components/stream/StreamVersionButtons';
+import { containsUsableStream, unwrapStreams } from '@/lib/streamChannels';
 
 interface StreamServer {
   url?: string;
@@ -54,7 +56,7 @@ function extractSrcFromEmbed(input: string): string {
 
 function getEmbedUrl(server: StreamServer | null): string {
   if (!server) return '';
-  const rawInput = server.embed_code || server.url || '';
+  const rawInput = server.input_type === 'url' ? server.url || server.embed_code || '' : server.embed_code || server.url || '';
   const url = extractSrcFromEmbed(rawInput);
   if (!url) return '';
 
@@ -136,31 +138,28 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
     checkAccess();
   }, [user, movie.id]);
 
-  // Available servers for current mode
-  const availableServers: StreamServer[] = (() => {
-    const freeList = Array.isArray(movie.free_servers) ? movie.free_servers : ((movie.free_servers as any)?.servers || []);
-    const vipList = Array.isArray(movie.vip_servers) ? movie.vip_servers : ((movie.vip_servers as any)?.servers || []);
-    const rawList = isFreeMode
-      ? freeList.filter((s: any) => s.enabled !== false)
-      : vipList.filter((s: any) => s.enabled !== false);
-
-    if (rawList.length > 0) return rawList;
-
+  // Display only configured and enabled versions. Legacy URL columns still work.
+  // If a signed-in user selects a mode with no VIP versions, retain the free versions.
+  const displayServers: StreamServer[] = (() => {
+    const freeList = unwrapStreams<StreamServer>(movie.free_servers);
+    const vipList = unwrapStreams<StreamServer>(movie.vip_servers);
+    const free = freeList.filter(containsUsableStream);
+    if (!isFreeMode) {
+      const vip = vipList.filter(containsUsableStream);
+      if (vip.length > 0) return vip;
+    }
+    if (freeList.length > 0) return free;
     const legacy: StreamServer[] = [];
-    if (movie.server1_url) legacy.push({ url: movie.server1_url, name: 'SERVER 1' });
-    if (movie.server2_url) legacy.push({ url: movie.server2_url, name: 'SERVER 2' });
+    if (movie.server1_url?.trim()) legacy.push({ url: movie.server1_url, name: 'SERVER 1' });
+    if (movie.server2_url?.trim()) legacy.push({ url: movie.server2_url, name: 'SERVER 2' });
     return legacy;
   })();
 
-  // Fallback 6 servers if none configured
-  const displayServers: StreamServer[] = availableServers.length > 0 ? availableServers : [
-    { name: 'SERVER 1', url: `https://vidsrc.me/embed/movie/${movie.slug}` },
-    { name: 'SERVER 2', url: `https://embed.su/embed/movie/${movie.slug}` },
-    { name: 'SERVER 3', url: `https://2embed.org/embed/movie/${movie.slug}` },
-    { name: 'SERVER 4', url: `https://autoembed.co/movie/tmdb/${movie.slug}` },
-    { name: 'SERVER 5', url: `https://multiembed.mov/directstream.php?video_id=${movie.slug}` },
-    { name: 'SERVER 6', url: `https://vidlink.pro/movie/${movie.slug}` },
-  ];
+  useEffect(() => {
+    setActiveServerIdx(0);
+    setIsPlaying(false);
+    setIframeLoaded(false);
+  }, [movie.id, isFreeMode]);
 
   // Auth check for VIP mode
   useEffect(() => {
@@ -171,7 +170,8 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
     }
   }, [isFreeMode, user, authLoading, movie.slug, router]);
 
-  const currentServer = displayServers[activeServerIdx] || displayServers[0];
+  const selectedIndex = activeServerIdx < displayServers.length ? activeServerIdx : 0;
+  const currentServer = displayServers[selectedIndex];
   const embedUrl = currentServer ? getEmbedUrl(currentServer) : null;
 
   const titleInitials = movie.title
@@ -184,6 +184,7 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
   const movieCodeLabel = `${titleInitials} (${movie.release_year || 'MOVIE'})`;
 
   const handleServerSwitch = (idx: number) => {
+    if (idx === selectedIndex && isPlaying) return;
     setActiveServerIdx(idx);
     setIsPlaying(true);
     setIframeLoaded(false);
@@ -221,7 +222,9 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
               {/* Player / Iframe */}
               {isPlaying && embedUrl ? (
                 <iframe
+                  key={`${movie.id}-${selectedIndex}-${embedUrl}`}
                   src={embedUrl}
+                  title={`${movie.title} streaming player`}
                   className="w-full h-full border-0 relative z-10"
                   allowFullScreen
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -234,7 +237,7 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
                   style={{
                     backgroundImage: `linear-gradient(to bottom, rgba(10,10,12,0.4), rgba(10,10,12,0.85)), url(${movie.backdrop_url || movie.poster_url || '/placeholder-backdrop.jpg'})`
                   }}
-                  onClick={() => setIsPlaying(true)}
+                  onClick={() => { if (embedUrl) setIsPlaying(true); }}
                 >
                   {/* Purple Circle Play Button */}
                   <div className="flex flex-col items-center gap-2 group/play hover:scale-110 transition-transform duration-300">
@@ -243,7 +246,7 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
                         <path d="M8 5v14l11-7z" />
                       </svg>
                     </div>
-                    <span className="text-sm font-semibold text-white/90 group-hover/play:text-white">Play Movie</span>
+                    <span className="text-sm font-semibold text-white/90 group-hover/play:text-white">{embedUrl ? 'Play Movie' : 'Not available yet'}</span>
                   </div>
                 </div>
               )}
@@ -254,29 +257,7 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
           {/* RIGHT: Controls (Server Selector) */}
           <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-6">
 
-            {/* SERVER Selector */}
-            <div>
-              <h3 className="text-xs font-bold text-gray-400 tracking-wider uppercase mb-3">SERVER</h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {displayServers.map((srv, idx) => {
-                  const isActive = idx === activeServerIdx;
-                  const labelName = `SERVER ${idx + 1}`;
-                  return (
-                    <button
-                      key={srv.url || idx}
-                      onClick={() => handleServerSwitch(idx)}
-                      className={`py-3.5 px-3 rounded-xl text-xs font-bold tracking-wider uppercase transition-all duration-200 text-center ${
-                        isActive
-                          ? 'bg-[#00ff73] text-black shadow-lg shadow-[#00ff73]/25 font-extrabold scale-[1.02]'
-                          : 'bg-dark-800/90 hover:bg-dark-700 text-white border border-white/10'
-                      }`}
-                    >
-                      {labelName}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <StreamVersionButtons versions={displayServers} activeIndex={selectedIndex} onSelect={handleServerSwitch} />
 
           </div>
 

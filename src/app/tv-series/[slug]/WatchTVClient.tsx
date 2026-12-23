@@ -9,10 +9,13 @@ import { createClient } from '@/lib/supabase/client';
 import PricingModal from '@/components/payment/PricingModal';
 import DataFreeNoticeModal from '@/components/ui/DataFreeNoticeModal';
 import StreamScoreAndReactions from '@/components/ui/StreamScoreAndReactions';
+import StreamVersionButtons from '@/components/stream/StreamVersionButtons';
+import { containsUsableStream } from '@/lib/streamChannels';
 
 interface ServerOption {
   id?: string;
   name: string;
+  label?: string;
   url?: string;
   embed_code?: string;
   input_type?: 'embed' | 'url';
@@ -70,7 +73,7 @@ function extractSrcFromEmbed(input: string): string {
 
 function getEmbedUrl(server: ServerOption | null): string {
   if (!server) return '';
-  const rawInput = server.embed_code || server.url || '';
+  const rawInput = server.input_type === 'url' ? server.url || server.embed_code || '' : server.embed_code || server.url || '';
   const url = extractSrcFromEmbed(rawInput);
   if (!url) return '';
 
@@ -157,14 +160,7 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
       episodes: Array.from({ length: 10 }, (_, i) => ({
         episode_number: i + 1,
         title: `Episode ${i + 1}`,
-        servers: [
-          { name: 'SERVER 1', input_type: 'url', url: `https://vidsrc.me/embed/tv/${series.tmdb_id || 13278}/1/${i + 1}` },
-          { name: 'SERVER 2', input_type: 'url', url: `https://embed.su/embed/tv/${series.tmdb_id || 13278}/1/${i + 1}` },
-          { name: 'SERVER 3', input_type: 'url', url: `https://2embed.org/embed/tv/${series.tmdb_id || 13278}/1/${i + 1}` },
-          { name: 'SERVER 4', input_type: 'url', url: `https://autoembed.co/tv/tmdb/${series.tmdb_id || 13278}-1-${i + 1}` },
-          { name: 'SERVER 5', input_type: 'url', url: `https://multiembed.mov/directstream.php?video_id=${series.tmdb_id || 13278}&s=1&e=${i + 1}` },
-          { name: 'SERVER 6', input_type: 'url', url: `https://vidlink.pro/tv/${series.tmdb_id || 13278}/1/${i + 1}` },
-        ]
+        servers: []
       }))
     }
   ];
@@ -177,24 +173,18 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
   const currentSeason = seasons[selectedSeasonIdx] || seasons[0];
   const currentEpisode = currentSeason?.episodes?.[activeEpisodeIdx] || currentSeason?.episodes?.[0];
 
-  const defaultServersForEp: ServerOption[] = Array.from({ length: 6 }, (_, i) => ({
-    name: `SERVER ${i + 1}`,
-    input_type: 'url',
-    url: `https://vidsrc.me/embed/tv/${series.tmdb_id || 13278}/${currentSeason.season_number}/${currentEpisode?.episode_number || 1}`,
-  }));
-
   const episodeServers: ServerOption[] = (() => {
     if (streamMode === 'vip') {
-      const vipList = (currentEpisode?.vip_servers || []).filter((s: ServerOption) => (s.embed_code && s.embed_code.trim()) || (s.url && s.url.trim()));
+      const vipList = (currentEpisode?.vip_servers || []).filter(containsUsableStream);
       if (vipList.length > 0) return vipList;
     }
     const rawFree = currentEpisode?.servers || [];
-    const validFree = rawFree.filter((s: ServerOption) => (s.embed_code && s.embed_code.trim()) || (s.url && s.url.trim()));
-    if (validFree.length > 0) return validFree;
-    return defaultServersForEp;
+    const validFree = rawFree.filter(containsUsableStream);
+    return validFree;
   })();
 
-  const currentServer = episodeServers[activeServerIdx] || episodeServers[0];
+  const selectedIndex = activeServerIdx < episodeServers.length ? activeServerIdx : 0;
+  const currentServer = episodeServers[selectedIndex];
   const embedUrl = currentServer ? getEmbedUrl(currentServer) : null;
 
   const seriesInitials = series.title
@@ -239,7 +229,9 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
               {/* If playing: render iframe */}
               {isPlaying && embedUrl ? (
                 <iframe
+                  key={`${currentSeason.season_number}-${currentEpisode?.episode_number}-${selectedIndex}-${embedUrl}`}
                   src={embedUrl}
+                  title={`${series.title} streaming player`}
                   className="w-full h-full border-0 relative z-10"
                   allowFullScreen
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -251,7 +243,7 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
                   style={{
                     backgroundImage: `linear-gradient(to bottom, rgba(10,10,12,0.4), rgba(10,10,12,0.85)), url(${series.backdrop_url || series.poster_url || '/placeholder-backdrop.jpg'})`
                   }}
-                  onClick={() => setIsPlaying(true)}
+                  onClick={() => { if (embedUrl) setIsPlaying(true); }}
                 >
                   {/* Purple Circle Play Button */}
                   <div className="flex flex-col items-center gap-2 group/play hover:scale-110 transition-transform duration-300">
@@ -260,7 +252,7 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
                         <path d="M8 5v14l11-7z" />
                       </svg>
                     </div>
-                    <span className="text-sm font-semibold text-white/90 group-hover/play:text-white">Play Episode</span>
+                    <span className="text-sm font-semibold text-white/90 group-hover/play:text-white">{embedUrl ? 'Play Episode' : 'Not available yet'}</span>
                   </div>
                 </div>
               )}
@@ -296,32 +288,10 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
               })}
             </div>
 
-            {/* 2. SERVER Selector */}
-            <div>
-              <h3 className="text-xs font-bold text-gray-400 tracking-wider uppercase mb-2">SERVER</h3>
-              <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-3 gap-2">
-                {episodeServers.slice(0, 6).map((srv, idx) => {
-                  const isActive = idx === activeServerIdx;
-                  const labelName = `SERVER ${idx + 1}`;
-                  return (
-                    <button
-                      key={srv.id || idx}
-                      onClick={() => {
-                        setActiveServerIdx(idx);
-                        setIsPlaying(true);
-                      }}
-                      className={`py-3 px-2 rounded-xl text-xs font-bold tracking-wider uppercase transition-all duration-200 text-center ${
-                        isActive
-                          ? 'bg-[#00ff73] text-black shadow-md shadow-[#00ff73]/20 font-extrabold'
-                          : 'bg-dark-800/90 hover:bg-dark-700 text-white border border-white/10'
-                      }`}
-                    >
-                      {labelName}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <StreamVersionButtons versions={episodeServers} activeIndex={selectedIndex} onSelect={idx => {
+              setActiveServerIdx(idx);
+              setIsPlaying(true);
+            }} />
 
             {/* 3. EPISODES Selector Grid */}
             <div>

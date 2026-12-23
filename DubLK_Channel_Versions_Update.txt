@@ -1,0 +1,73 @@
+DubLK - TV Channel Streaming Versions Update V2 (Sinhala subtitle label + Sirasa legacy default)
+==========================================
+Updated from your dublkv01-main.zip source. No live deployment was performed.
+
+WHAT CHANGED
+- Movie and TV episode Admin > Edit Streams now has Hiru TV, Sirasa TV, ITN,
+  Rupavahini, TV Derana, Swarnavahini, සිංහල උපසිරැසි and Custom quick-add.
+- Every version has its own name and iframe (default) or direct URL.
+  Click a preset to add a new version. For an existing row, use its dropdown
+  to rename it WITHOUT replacing the existing iframe. Use the arrows to put
+  the preferred/default available version first. Save Changes.
+- The watch page uses names in the stored stream record, never the provider
+  name to guess a channel. Selected colors: Sirasa red, Hiru gold, ITN brown
+  with yellow, Rupavahini maroon with white, TV Derana maroon with white,
+  Swarnavahini blue with gold. සිංහල උපසිරැසි uses purple (#6443BD) with white text.
+  Existing stored Sinhala Subtitles and Sinhala subtitle names are supported.
+  Custom versions use purple. All inactive
+  buttons have an ash background. The exact shades are approximate.
+- By explicit request, existing unassigned VOE versions default to Sirasa TV
+  on watch pages (red when selected) and in Admin Edit Streams. Any existing
+  explicit channel/custom/subtitle name takes precedence. Other legacy provider
+  labels are neutral Version 1, Version 2, etc. until explicitly assigned.
+  Old saved URLs and iframe strings remain usable. There is no SQL migration.
+  This is a display/editor default, not a database rewrite. Save Changes
+  commits the chosen name when you manually edit a movie. Existing VOE movies
+  still appear in Review unassigned versions until saved.
+- In Admin > Movies, Review unassigned versions filters movies that still
+  need a TV channel assigned. When an existing description mentions a
+  channel, it appears as a suggestion only. Verify the actual dubbed version
+  before selecting it; no automatic database-wide renaming occurs.
+- The watch page shows configured enabled versions only. Unconfigured
+  titles/episodes no longer receive automatically generated third-party
+  embed links. Previously stored links are kept. Direct /watch/ pages default
+  to free mode; explicitly selected VIP/Data-Free modes retain their logic.
+- Existing saved movie and episode structures, download links, descriptions,
+  auth, and Netlify/Supabase configuration remain in place. No database data
+  was accessed or modified as part of this update.
+- Original Tampermonkey iframe field is retained. If a movie has multiple
+  embed fields, earlier helpers that require a unique field will need manual
+  paste into the intended version.
+
+HOW TO UPDATE GITHUB (PATCH ZIP RECOMMENDED)
+1. Keep a backup of your current GitHub branch and Supabase database.
+2. Extract the patch ZIP into the existing local repository root (where
+   package.json, netlify.toml and src/ already exist). Replace only those
+   included files and preserve the folder structure. If using the full ZIP,
+   extract its dublkv01-main folder and copy the files into your local repo.
+3. Do not delete .git, local .env files or change Netlify environment values.
+4. Commit/push the changed and new source files to the linked GitHub branch.
+   Netlify should trigger its existing deployment. Check the deploy log.
+5. Go to Admin > Movies > Hop > Edit Streams, change default Sirasa TV to Hiru TV, and save.
+   Open its watch page. Hiru TV should be shown in gold when selected.
+6. To add another actual authorized dubbing version, click the channel's
+   quick-add button, paste its iframe, and save. Verify each button
+   switches to the appropriate iframe. For subtitle-only versions, select
+   සිංහල උපසිරැසි and save. Existing legacy VOE labels default to Sirasa
+  until you edit them. Verify subtitle/movie versions because this default
+  is user-selected, not a verification of each film's broadcaster.
+   Do not add a version whose source
+   isn't available. Leave unknown legacy labels unchanged until confirmed.
+
+VALIDATION
+- Installed the original locked dependencies; no new runtime dependencies.
+- npm run test:channels: PASS (label aliases, legacy mapping, 7 palettes,
+  all inactive styles identical, JSON wrapper formats, hints, localized subtitle
+  labels, old English-key compatibility and Sirasa default for legacy VOE).
+- TypeScript check: PASS.
+- React server-render tests of actual selector and admin controls: PASS.
+- Next.js production build: PASS using non-production placeholder environment
+  variables. Full interactive/live browser check unavailable in this environment.
+  Verify the deployed admin save and playback on one authorized test movie first.
+- No hosting/database credentials included, no node_modules or .next build
+  artifacts included. No live database tests or deployment performed.

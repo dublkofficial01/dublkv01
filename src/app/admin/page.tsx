@@ -6,10 +6,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/components/ui/Toast';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import { timeAgo, formatCurrency } from '@/lib/utils';
+import ChannelNameField from '@/components/stream/ChannelNameField';
+import ChannelQuickAdd from '@/components/stream/ChannelQuickAdd';
+import { channelDisplayName, editableStreamName, isLegacyStreamName, isVoeDefaultStream, suggestedChannels, unwrapStreams } from '@/lib/streamChannels';
 
 interface StreamServer {
   id?: string;
-  name: string;             // Admin Provider Name e.g. "VOE", "Abyss", "Google Drive"
+  name: string;             // TV channel or custom streaming version name
   input_type: 'embed' | 'url'; // 'embed' or 'url'
   embed_code?: string;      // Embed HTML snippet or embed link
   url?: string;             // Direct URL string
@@ -49,7 +52,7 @@ interface Movie {
   server1_url: string | null;
   server2_url: string | null;
   free_servers: any;
-  vip_servers: StreamServer[] | null;
+  vip_servers: StreamServer[] | { servers?: StreamServer[]; [key: string]: unknown } | null;
   download_links?: DownloadLinkItem[] | null;
   poster_url: string | null;
   description: string | null;
@@ -227,6 +230,7 @@ export default function AdminPage() {
 
   // Searches
   const [movieSearch, setMovieSearch] = useState('');
+  const [reviewUnassigned, setReviewUnassigned] = useState(false);
   const [tvSearch, setTvSearch] = useState('');
   const [userSearch, setUserSearch] = useState('');
   const [paymentSearch, setPaymentSearch] = useState('');
@@ -317,9 +321,16 @@ export default function AdminPage() {
   const moviesList = movies.filter(m => !m.free_servers?.is_tv);
   const tvSeriesList = movies.filter(m => m.free_servers?.is_tv);
 
+  const movieNeedsChannelReview = (movie: Movie) => {
+    const streams = unwrapStreams<StreamServer>(movie.free_servers);
+    return streams.some(s => isLegacyStreamName(s.name || s.label)) ||
+      (streams.length === 0 && Boolean(movie.server1_url || movie.server2_url));
+  };
+  const unassignedCount = moviesList.filter(movieNeedsChannelReview).length;
   const filteredMovies = moviesList.filter((m) =>
-    m.title.toLowerCase().includes(movieSearch.toLowerCase()) ||
-    m.slug.toLowerCase().includes(movieSearch.toLowerCase())
+    (!reviewUnassigned || movieNeedsChannelReview(m)) &&
+    (m.title.toLowerCase().includes(movieSearch.toLowerCase()) ||
+    m.slug.toLowerCase().includes(movieSearch.toLowerCase()))
   );
 
   const filteredTVSeries = tvSeriesList.filter((s) =>
@@ -542,14 +553,7 @@ export default function AdminPage() {
       const defaultEpisodes: TVEpisode[] = Array.from({ length: 10 }, (_, i) => ({
         episode_number: i + 1,
         title: `Episode ${i + 1}`,
-        servers: [
-          { name: 'SERVER 1', input_type: 'url', url: `https://vidsrc.me/embed/tv/${selectedTmdb.id}/1/${i + 1}`, enabled: true },
-          { name: 'SERVER 2', input_type: 'url', url: `https://embed.su/embed/tv/${selectedTmdb.id}/1/${i + 1}`, enabled: true },
-          { name: 'SERVER 3', input_type: 'url', url: `https://2embed.org/embed/tv/${selectedTmdb.id}/1/${i + 1}`, enabled: true },
-          { name: 'SERVER 4', input_type: 'url', url: `https://autoembed.co/tv/tmdb/${selectedTmdb.id}-1-${i + 1}`, enabled: true },
-          { name: 'SERVER 5', input_type: 'url', url: `https://multiembed.mov/directstream.php?video_id=${selectedTmdb.id}&s=1&e=${i + 1}`, enabled: true },
-          { name: 'SERVER 6', input_type: 'url', url: `https://vidlink.pro/tv/${selectedTmdb.id}/1/${i + 1}`, enabled: true },
-        ]
+        servers: []
       }));
 
       freeServersPayload = {
@@ -627,8 +631,9 @@ export default function AdminPage() {
     const normalizeServer = (s: any, idx: number, defaultNamePrefix: string): StreamServer => {
       const isEmbed = s.input_type === 'embed' || (s.embed_code && !s.url);
       return {
+        ...s,
         id: s.id || `srv-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-        name: s.name || s.label || `${defaultNamePrefix} ${idx + 1}`,
+        name: editableStreamName(s, `${defaultNamePrefix} ${idx + 1}`),
         input_type: isEmbed ? 'embed' : 'url',
         embed_code: s.embed_code || (isEmbed ? s.url || '' : ''),
         url: s.url || (!isEmbed ? s.embed_code || '' : ''),
@@ -648,9 +653,7 @@ export default function AdminPage() {
     }
 
     let vipServers: StreamServer[] = [];
-    if (movie.vip_servers && movie.vip_servers.length > 0) {
-      vipServers = movie.vip_servers.map((s, i) => normalizeServer(s, i, 'VIP Server'));
-    }
+    vipServers = unwrapStreams<StreamServer>(movie.vip_servers).map((s, i) => normalizeServer(s, i, 'VIP Server'));
 
     const topLinks: DownloadLinkItem[] = Array.isArray((movie as any).download_links) ? (movie as any).download_links : [];
     const freeLinks: DownloadLinkItem[] = (movie.free_servers && Array.isArray((movie.free_servers as any).download_links)) ? (movie.free_servers as any).download_links : [];
@@ -670,20 +673,24 @@ export default function AdminPage() {
   const updateServer = (type: 'free' | 'vip', idx: number, field: keyof StreamServer, value: any) => {
     const key = type === 'free' ? 'free_servers' : 'vip_servers';
     const servers = [...editForm[key]];
-    servers[idx] = { ...servers[idx], [field]: value };
+    const changed = { ...servers[idx], [field]: value };
+    if (field === 'input_type') {
+      if (value === 'embed' && !changed.embed_code && changed.url) changed.embed_code = changed.url;
+      if (value === 'url' && !changed.url && changed.embed_code) changed.url = changed.embed_code;
+    }
+    servers[idx] = changed;
     setEditForm({ ...editForm, [key]: servers });
   };
 
   const addServer = (type: 'free' | 'vip', defaultProviderName?: string) => {
     const key = type === 'free' ? 'free_servers' : 'vip_servers';
     const servers = editForm[key];
-    const providerName = defaultProviderName || (type === 'free' ? 'VOE' : 'Google Drive');
-    const isUrlType = providerName === 'Doodstream' || providerName === 'Google Drive';
+    const providerName = defaultProviderName ?? '';
 
     const newServer: StreamServer = {
       id: `srv-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       name: providerName,
-      input_type: isUrlType ? 'url' : 'embed',
+      input_type: 'embed',
       embed_code: '',
       url: '',
       enabled: true,
@@ -721,29 +728,24 @@ export default function AdminPage() {
           ? rawFree.map((s: any, srvIdx: number) => {
               const isEmbed = s.input_type === 'embed' || (s.embed_code && !s.url);
               return {
+                ...s,
                 id: s.id || `srv-${srvIdx + 1}`,
-                name: s.name || `SERVER ${srvIdx + 1}`,
+                name: editableStreamName(s, `SERVER ${srvIdx + 1}`),
                 input_type: isEmbed ? 'embed' : 'url',
                 embed_code: s.embed_code || (isEmbed ? s.url || '' : ''),
                 url: s.url || (!isEmbed ? s.embed_code || '' : ''),
                 enabled: s.enabled !== false,
               };
             })
-          : Array.from({ length: 6 }, (_, srvIdx) => ({
-              id: `srv-${srvIdx + 1}`,
-              name: `SERVER ${srvIdx + 1}`,
-              input_type: 'url' as const,
-              url: `https://vidsrc.me/embed/tv/${tmdbId || 13278}/${seasonNum}/${epNum}`,
-              embed_code: '',
-              enabled: true,
-            }));
+          : [];
 
         const rawVip = Array.isArray(ep.vip_servers) ? ep.vip_servers : [];
         const vip_servers: StreamServer[] = rawVip.map((s: any, srvIdx: number) => {
           const isEmbed = s.input_type === 'embed' || (s.embed_code && !s.url);
           return {
+            ...s,
             id: s.id || `vip-srv-${srvIdx + 1}`,
-            name: s.name || `VIP SERVER ${srvIdx + 1}`,
+            name: editableStreamName(s, `VIP SERVER ${srvIdx + 1}`),
             input_type: isEmbed ? 'embed' : 'url',
             embed_code: s.embed_code || (isEmbed ? s.url || '' : ''),
             url: s.url || (!isEmbed ? s.embed_code || '' : ''),
@@ -752,6 +754,7 @@ export default function AdminPage() {
         });
 
         return {
+          ...ep,
           episode_number: epNum,
           title: ep.title || `Episode ${epNum}`,
           description: ep.description || '',
@@ -764,6 +767,7 @@ export default function AdminPage() {
 
     const seasons: TVSeason[] = (tvPayload.seasons && tvPayload.seasons.length > 0)
       ? tvPayload.seasons.map((s: any, idx: number) => ({
+          ...s,
           season_number: s.season_number || idx + 1,
           name: s.name || `SEASON ${s.season_number || idx + 1}`,
           episodes: normalizeTVEpisodes(s.episodes, series.tmdb_id, s.season_number || idx + 1)
@@ -842,11 +846,10 @@ export default function AdminPage() {
     const key = type === 'vip' ? 'vip_servers' : 'servers';
     const serverList = ep[key] ? [...ep[key]!] : [];
     
-    const isUrlType = providerName === 'Doodstream' || providerName === 'Google Drive' || providerName === 'VOE';
     const newServer: StreamServer = {
       id: 'srv-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
-      name: providerName || (type === 'vip' ? `VIP SERVER ${serverList.length + 1}` : `SERVER ${serverList.length + 1}`),
-      input_type: isUrlType ? 'url' : 'url',
+      name: providerName ?? '',
+      input_type: 'embed',
       url: '',
       embed_code: '',
       enabled: true,
@@ -918,6 +921,10 @@ export default function AdminPage() {
   };
 
   const saveMovieEdit = async (movie: Movie) => {
+    if (editForm.free_servers.some(s => (s.url?.trim() || s.embed_code?.trim()) && !s.name.trim())) {
+      showToast('Enter a name for each custom streaming version.', 'error');
+      return;
+    }
     setActionLoading(movie.id);
     try {
       const res = await fetch('/api/admin/movies', {
@@ -925,8 +932,12 @@ export default function AdminPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: movie.id,
-          free_servers: editForm.free_servers,
-          vip_servers: editForm.vip_servers,
+          free_servers: movie.free_servers && typeof movie.free_servers === 'object' && !Array.isArray(movie.free_servers)
+            ? { ...movie.free_servers, servers: editForm.free_servers }
+            : editForm.free_servers,
+          vip_servers: movie.vip_servers && typeof movie.vip_servers === 'object' && !Array.isArray(movie.vip_servers)
+            ? { ...movie.vip_servers, servers: editForm.vip_servers }
+            : editForm.vip_servers,
           download_links: editForm.download_links,
           runtime: editForm.runtime ? parseInt(editForm.runtime) : null,
           description: editForm.description,
@@ -950,9 +961,14 @@ export default function AdminPage() {
   };
 
   const saveTVSeriesEdit = async (series: Movie) => {
+    if (tvEditForm.seasons.some(season => season.episodes.some(ep => ep.servers.some(s => (s.url?.trim() || s.embed_code?.trim()) && !s.name.trim())))) {
+      showToast('Enter a name for each custom streaming version.', 'error');
+      return;
+    }
     setActionLoading(series.id);
     try {
       const freeServersObj = {
+        ...(series.free_servers && typeof series.free_servers === 'object' && !Array.isArray(series.free_servers) ? series.free_servers : {}),
         is_tv: true,
         media_type: 'tv',
         status: tvEditForm.status,
@@ -1253,6 +1269,13 @@ export default function AdminPage() {
               />
             </div>
 
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" aria-pressed={reviewUnassigned} onClick={() => setReviewUnassigned(v => !v)}
+                className={`rounded-lg px-3 py-2 text-xs font-semibold border transition-colors ${reviewUnassigned ? 'bg-amber-500/20 text-amber-200 border-amber-400/40' : 'bg-white/5 text-gray-300 border-white/10 hover:bg-white/10'}`}>
+                Review unassigned versions ({unassignedCount})
+              </button>
+              {reviewUnassigned && <span className="text-xs text-gray-400">VOE defaults to Sirasa TV. Open Edit Streams to verify, change the channel and Save Changes.</span>}
+            </div>
             {filteredMovies.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-dark-400 mb-4">No movies found</p>
@@ -1300,29 +1323,26 @@ export default function AdminPage() {
                       <div>
                         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                           <label className="text-xs font-bold text-green-400 uppercase tracking-wider">
-                            🎬 Streaming Servers
+                            🎬 Streaming Versions
                           </label>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[11px] text-dark-400">Quick Add:</span>
-                            <button onClick={() => addServer('free', 'VOE')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200">+ VOE</button>
-                            <button onClick={() => addServer('free', 'Abyss')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200">+ Abyss</button>
-                            <button onClick={() => addServer('free', 'Doodstream')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200">+ Doodstream</button>
-                            <button onClick={() => addServer('free', 'Google Drive')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200">+ Google Drive</button>
-                          </div>
+                          <ChannelQuickAdd onAdd={name => addServer('free', name)} />
                         </div>
 
+                        {unwrapStreams<StreamServer>(movie.free_servers).some(isVoeDefaultStream) && (
+                          <p className="mb-2 text-xs text-gray-400">Legacy VOE version defaults to Sirasa TV. Verify the actual channel or subtitle version before saving.</p>
+                        )}
+                        {(movieNeedsChannelReview(movie) || editForm.free_servers.some(server => isLegacyStreamName(server.name))) && suggestedChannels(movie.description).length > 0 && (
+                          <p className="mb-3 text-xs text-amber-200/90">
+                            Description mentions {suggestedChannels(movie.description).map(channelDisplayName).join(', ')}. Verify the actual version before assigning its channel.
+                          </p>
+                        )}
                         <div className="space-y-3">
                           {editForm.free_servers.map((server, idx) => (
                             <div key={server.id || idx} className="p-3.5 rounded-xl bg-dark-800/80 border border-white/5 space-y-2">
-                              <div className="flex items-center justify-between gap-3">
-                                <input
-                                  type="text"
-                                  value={server.name}
-                                  onChange={(e) => updateServer('free', idx, 'name', e.target.value)}
-                                  placeholder="Server Name (e.g. Server 1)"
-                                  className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white text-xs font-semibold"
-                                />
-                                <div className="flex items-center gap-2">
+                              <div className="flex flex-wrap items-start justify-between gap-3">
+                                <ChannelNameField value={server.name || ''} onChange={name => updateServer('free', idx, 'name', name)} />
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  {idx === 0 && <span className="text-[11px] text-gray-400">Default position</span>}
                                   <select
                                     value={server.input_type}
                                     onChange={(e) => updateServer('free', idx, 'input_type', e.target.value as any)}
@@ -1538,7 +1558,7 @@ export default function AdminPage() {
                     <span>📺 Edit TV Series:</span>
                     <span className="text-[#00ff73]">{tvEditForm.title}</span>
                   </h3>
-                  <p className="text-xs text-dark-400 mt-0.5">Manage Seasons, Episodes, Description, and Stream Servers (SERVER 1 to 6)</p>
+                  <p className="text-xs text-dark-400 mt-0.5">Manage seasons, episodes, descriptions and streaming versions</p>
                 </div>
                 <button onClick={() => setEditingTVSeries(null)} className="text-dark-400 hover:text-white p-2">✕</button>
               </div>
@@ -1600,14 +1620,7 @@ export default function AdminPage() {
                             episodes: Array.from({ length: 10 }, (_, i) => ({
                               episode_number: i + 1,
                               title: `Episode ${i + 1}`,
-                              servers: [
-                                { name: 'SERVER 1', input_type: 'url', url: '', enabled: true },
-                                { name: 'SERVER 2', input_type: 'url', url: '', enabled: true },
-                                { name: 'SERVER 3', input_type: 'url', url: '', enabled: true },
-                                { name: 'SERVER 4', input_type: 'url', url: '', enabled: true },
-                                { name: 'SERVER 5', input_type: 'url', url: '', enabled: true },
-                                { name: 'SERVER 6', input_type: 'url', url: '', enabled: true },
-                              ]
+                              servers: []
                             }))
                           };
                           setTvEditForm({ ...tvEditForm, seasons: [...tvEditForm.seasons, newSeason] });
@@ -1671,14 +1684,7 @@ export default function AdminPage() {
                             currSeason.episodes.push({
                               episode_number: newEpNum,
                               title: `Episode ${newEpNum}`,
-                              servers: [
-                                { name: 'SERVER 1', input_type: 'url', url: '', enabled: true },
-                                { name: 'SERVER 2', input_type: 'url', url: '', enabled: true },
-                                { name: 'SERVER 3', input_type: 'url', url: '', enabled: true },
-                                { name: 'SERVER 4', input_type: 'url', url: '', enabled: true },
-                                { name: 'SERVER 5', input_type: 'url', url: '', enabled: true },
-                                { name: 'SERVER 6', input_type: 'url', url: '', enabled: true },
-                              ]
+                              servers: []
                             });
                             setTvEditForm({ ...tvEditForm, seasons });
                             setSelectedEpisodeIdx(currSeason.episodes.length - 1);
@@ -1730,13 +1736,7 @@ export default function AdminPage() {
 
                     {/* Quick Add Server Bar for Episode */}
                     <div className="flex items-center justify-between gap-2 flex-wrap bg-dark-900/60 p-2.5 rounded-xl border border-white/5">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[11px] font-bold text-dark-400">Quick Add:</span>
-                        <button onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', 'Doodstream')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200 border border-white/10">+ Doodstream</button>
-                        <button onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', 'VOE')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200 border border-white/10">+ VOE</button>
-                        <button onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', 'Google Drive')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200 border border-white/10">+ Google Drive</button>
-                        <button onClick={() => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free')} className="px-2.5 py-1 text-xs rounded bg-white/5 hover:bg-white/10 text-dark-200 border border-white/10">+ Custom Server</button>
-                      </div>
+                      <ChannelQuickAdd onAdd={name => addTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', name)} />
                     </div>
 
                     {/* Episode Server Cards */}
@@ -1764,15 +1764,9 @@ export default function AdminPage() {
                             const isEmbed = server.input_type === 'embed';
                             return (
                               <div key={server.id || srvIdx} className="p-3.5 rounded-xl bg-dark-800/90 border border-white/10 space-y-2.5">
-                                <div className="flex items-center justify-between gap-2">
-                                  <input
-                                    type="text"
-                                    value={server.name || `SERVER ${srvIdx + 1}`}
-                                    onChange={(e) => updateTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', srvIdx, 'name', e.target.value)}
-                                    placeholder="Server Name (e.g. Doodstream)"
-                                    className="px-2.5 py-1 rounded bg-dark-900 border border-white/10 text-white text-xs font-bold focus:outline-none"
-                                  />
-                                  <div className="flex items-center gap-1.5">
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                  <ChannelNameField value={server.name || ''} onChange={name => updateTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', srvIdx, 'name', name)} />
+                                  <div className="flex items-center gap-1.5 flex-wrap">
                                     <select
                                       value={server.input_type || 'url'}
                                       onChange={(e) => updateTVEpisodeServer(selectedSeasonIdx, selectedEpisodeIdx, 'free', srvIdx, 'input_type', e.target.value as any)}

@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "seed": "npx tsx scripts/seed-movies.ts"
+    "seed": "npx tsx scripts/seed-movies.ts",
+    "test:channels": "node --import tsx scripts/test-stream-channels.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

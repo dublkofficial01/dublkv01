@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
+import { containsUsableStream, streamVersionLabel, unwrapStreams } from '@/lib/streamChannels';
 
 interface StreamServer {
-  url: string;
-  label: string;
-  enabled: boolean;
+  url?: string;
+  embed_code?: string;
+  input_type?: 'url' | 'embed';
+  label?: string;
+  name?: string;
+  enabled?: boolean;
 }
 
 function getSupabaseClient() {
@@ -66,19 +70,19 @@ export async function GET(
       return NextResponse.json({ error: 'Movie not found' }, { status: 404 });
     }
 
-    // Build enabled free server list and format with generic labels (Server 1, Server 2, ...)
-    const freeList = Array.isArray(movie.free_servers) ? movie.free_servers : (movie.free_servers?.servers || []);
-    const rawFree: any[] = freeList.filter((s: any) => s.enabled !== false);
-    let freeServers = rawFree.map((s, idx) => ({
+    // Use the same public channel names as the watch page; never infer a broadcaster.
+    const freeList = unwrapStreams<StreamServer>(movie.free_servers);
+    const rawFree = freeList.filter(containsUsableStream);
+    let freeServers: StreamServer[] = rawFree.map((s, idx) => ({
       ...s,
-      label: `Server ${idx + 1}`,
-      name: undefined, // Hide admin provider name from public API
+      label: streamVersionLabel(s, idx),
+      name: undefined, // Public label is returned above.
     }));
 
     // Legacy fallback if free_servers array is empty
-    if (freeServers.length === 0) {
-      if (movie.server1_url) freeServers.push({ url: movie.server1_url, label: 'Server 1', enabled: true, input_type: 'url' });
-      if (movie.server2_url) freeServers.push({ url: movie.server2_url, label: 'Server 2', enabled: true, input_type: 'url' });
+    if (freeList.length === 0) {
+      if (movie.server1_url) freeServers.push({ url: movie.server1_url, label: 'Version 1', enabled: true, input_type: 'url' });
+      if (movie.server2_url) freeServers.push({ url: movie.server2_url, label: `Version ${freeServers.length + 1}`, enabled: true, input_type: 'url' });
     }
 
     if (mode === 'free') {
@@ -102,12 +106,12 @@ export async function GET(
       );
     }
 
-    // Build enabled VIP server list with generic labels
-    const rawVip: any[] = (movie.vip_servers || []).filter((s: any) => s.enabled !== false);
+    // Build enabled VIP versions with their public names.
+    const rawVip = unwrapStreams<StreamServer>(movie.vip_servers).filter(containsUsableStream);
     const vipServers = rawVip.map((s, idx) => ({
       ...s,
-      label: `Server ${idx + 1}`,
-      name: undefined, // Hide admin provider name from public API
+      label: streamVersionLabel(s, idx),
+      name: undefined, // Public label is returned above.
     }));
 
     return NextResponse.json({

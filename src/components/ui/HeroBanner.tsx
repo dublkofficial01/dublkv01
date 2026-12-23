@@ -43,7 +43,7 @@ export default function HeroBanner({ movies }: HeroBannerProps) {
 
   if (movies.length === 0) return null;
 
-  const movie = movies[currentIndex];
+  const movie = movies[currentIndex % movies.length];
 
   return (
     <section className="relative min-h-[480px] sm:min-h-[540px] lg:min-h-[600px] lg:h-[75vh] lg:max-h-[820px] w-full overflow-hidden">
@@ -138,15 +138,15 @@ export default function HeroBanner({ movies }: HeroBannerProps) {
 
       {/* Slide Indicators */}
       {movies.length > 1 && (
-        <div className="absolute bottom-4 right-4 sm:bottom-8 sm:right-8 flex items-center gap-2">
+        <div className="absolute bottom-4 right-4 sm:bottom-8 sm:right-8 flex items-center gap-1 sm:gap-2 max-w-[calc(100%-2rem)] flex-wrap justify-end">
           {movies.map((_, index) => (
             <button
               key={index}
               onClick={() => goToSlide(index)}
               className={`h-1 rounded-full transition-all duration-300 ${
                 index === currentIndex
-                  ? 'w-8 bg-brand-500'
-                  : 'w-3 bg-white/20 hover:bg-white/40'
+                  ? 'w-5 sm:w-8 bg-brand-500'
+                  : 'w-1.5 sm:w-3 bg-white/20 hover:bg-white/40'
               }`}
               aria-label={`Go to slide ${index + 1}`}
             />

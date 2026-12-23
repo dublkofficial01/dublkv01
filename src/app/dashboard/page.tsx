@@ -1,4 +1,5 @@
 'use client';
+import MembershipStatus from '@/components/membership/MembershipStatus';
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -148,6 +149,7 @@ export default function DashboardPage() {
   return (
     <div className="pt-24 pb-16 page-enter">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <MembershipStatus />
         {/* Profile Header Card */}
         <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-dark-800/80 to-dark-900/80 backdrop-blur-sm p-6 sm:p-8 mb-8 relative overflow-hidden">
           {/* Decorative elements */}
@@ -165,20 +167,6 @@ export default function DashboardPage() {
               <h1 className="text-xl sm:text-2xl font-display font-bold text-white truncate">{displayName}</h1>
               <p className="text-dark-400 text-sm mt-0.5 truncate">{user.email}</p>
               <div className="flex items-center gap-2 mt-2 flex-wrap">
-                {hasFullAccess ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-green-500/10 text-green-400 border border-green-500/20">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
-                    Full Access
-                  </span>
-                ) : verifiedPurchases.length > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">
-                    {verifiedPurchases.length} movie{verifiedPurchases.length > 1 ? 's' : ''} unlocked
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-dark-700 text-dark-400 border border-white/5">
-                    Free Tier
-                  </span>
-                )}
                 {isOAuthUser && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-full bg-white/5 text-dark-400 border border-white/5">
                     <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor">

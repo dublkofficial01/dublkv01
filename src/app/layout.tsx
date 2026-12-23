@@ -10,6 +10,7 @@ import AuthModal from '@/components/auth/AuthModal';
 import AuthCodeRedirect from '@/components/ui/AuthCodeRedirect';
 import CommunityModal from '@/components/ui/CommunityModal';
 import SecurityProtection from '@/components/ui/SecurityProtection';
+import QuotaBanner from '@/components/membership/QuotaBanner';
 import WinterOverlay from '@/components/ui/WinterOverlay';
 
 export const viewport: Viewport = {
@@ -96,6 +97,7 @@ export default function RootLayout({
               <AuthCodeRedirect />
             </Suspense>
             <Navbar />
+            <QuotaBanner />
             <AuthModal />
             <CommunityModal />
             <SecurityProtection />

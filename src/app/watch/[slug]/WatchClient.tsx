@@ -8,7 +8,9 @@ import { createClient } from '@/lib/supabase/client';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import PricingModal from '@/components/payment/PricingModal';
 import DataFreeNoticeModal from '@/components/ui/DataFreeNoticeModal';
-import StreamScoreAndReactions from '@/components/ui/StreamScoreAndReactions';
+import MediaCommunity from '@/components/ui/MediaCommunity';
+import usePlayback from '@/components/membership/usePlayback';
+import {QUOTA_MESSAGE} from '@/lib/plans';
 import StreamVersionButtons from '@/components/stream/StreamVersionButtons';
 import { containsUsableStream, unwrapStreams } from '@/lib/streamChannels';
 
@@ -72,6 +74,7 @@ function getEmbedUrl(server: StreamServer | null): string {
 export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
   const { user, openAuthModal, isLoading: authLoading } = useAuth();
   const router = useRouter();
+  const playback = usePlayback();
 
   const [activeServerIdx, setActiveServerIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -159,7 +162,8 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
     setActiveServerIdx(0);
     setIsPlaying(false);
     setIframeLoaded(false);
-  }, [movie.id, isFreeMode]);
+    playback.reset();
+  }, [movie.id, isFreeMode, playback.reset]);
 
   // Auth check for VIP mode
   useEffect(() => {
@@ -173,6 +177,7 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
   const selectedIndex = activeServerIdx < displayServers.length ? activeServerIdx : 0;
   const currentServer = displayServers[selectedIndex];
   const embedUrl = currentServer ? getEmbedUrl(currentServer) : null;
+  const start=(idx:number)=>{setIsPlaying(true);playback.play({id:movie.id,version:idx,mode:isFreeMode?"free":"vip"});};
 
   const titleInitials = movie.title
     .split(' ')
@@ -184,9 +189,9 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
   const movieCodeLabel = `${titleInitials} (${movie.release_year || 'MOVIE'})`;
 
   const handleServerSwitch = (idx: number) => {
-    if (idx === selectedIndex && isPlaying) return;
+    if (idx === selectedIndex && playback.url) return;
     setActiveServerIdx(idx);
-    setIsPlaying(true);
+    start(idx);
     setIframeLoaded(false);
   };
 
@@ -203,10 +208,10 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
         {/* Main Grid: PC (2 columns: Player Left, Controls Right), Mobile (Stacked) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div className="flex flex-col gap-4 items-stretch">
 
           {/* LEFT: Video Player Screen */}
-          <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
+          <div className="w-full flex flex-col gap-4">
 
             <div
               ref={playerContainerRef}
@@ -220,10 +225,10 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
               </div>
 
               {/* Player / Iframe */}
-              {isPlaying && embedUrl ? (
+              {isPlaying && playback.url ? (
                 <iframe
                   key={`${movie.id}-${selectedIndex}-${embedUrl}`}
-                  src={embedUrl}
+                  src={playback.url}
                   title={`${movie.title} streaming player`}
                   className="w-full h-full border-0 relative z-10"
                   allowFullScreen
@@ -237,7 +242,7 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
                   style={{
                     backgroundImage: `linear-gradient(to bottom, rgba(10,10,12,0.4), rgba(10,10,12,0.85)), url(${movie.backdrop_url || movie.poster_url || '/placeholder-backdrop.jpg'})`
                   }}
-                  onClick={() => { if (embedUrl) setIsPlaying(true); }}
+                  onClick={() => { if (embedUrl) start(selectedIndex); }}
                 >
                   {/* Purple Circle Play Button */}
                   <div className="flex flex-col items-center gap-2 group/play hover:scale-110 transition-transform duration-300">
@@ -246,7 +251,7 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
                         <path d="M8 5v14l11-7z" />
                       </svg>
                     </div>
-                    <span className="text-sm font-semibold text-white/90 group-hover/play:text-white">{embedUrl ? 'Play Movie' : 'Not available yet'}</span>
+                    <span className="text-sm font-semibold text-white/90 group-hover/play:text-white">{playback.loading ? 'Authorizing…' : embedUrl ? 'Play Movie' : 'Not available yet'}</span>
                   </div>
                 </div>
               )}
@@ -255,8 +260,10 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
           </div>
 
           {/* RIGHT: Controls (Server Selector) */}
-          <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-6">
+          <div className="w-full flex flex-col gap-4">
 
+            {playback.error&&<div role="alert" className="text-amber-300 text-sm">{playback.error}</div>}
+            {(playback.access==='preview'||playback.access==='blocked')&&<div role="alert" className="bg-violet-950/50 border border-violet-500/40 rounded-xl p-4 text-sm">{QUOTA_MESSAGE} {playback.access==='preview'&&' • First five minutes preview.'} <Link className="text-violet-300 underline" href="/membership">Get premium membership today</Link></div>}
             <StreamVersionButtons versions={displayServers} activeIndex={selectedIndex} onSelect={handleServerSwitch} />
 
           </div>
@@ -275,7 +282,7 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
           </div>
 
           <div className="flex items-center justify-center">
-            <StreamScoreAndReactions rating={movie.rating} mediaId={movie.id} />
+            
           </div>
 
           <div className="flex items-center gap-3">
@@ -291,6 +298,7 @@ export default function WatchClient({ movie, isFreeMode }: WatchClientProps) {
           </div>
         </div>
 
+        <MediaCommunity media={movie.id} sharePath={"/movies/"+movie.slug} />
         <DataFreeNoticeModal
           isOpen={showDataFreeNotice}
           onClose={handleCloseDataFreeNotice}

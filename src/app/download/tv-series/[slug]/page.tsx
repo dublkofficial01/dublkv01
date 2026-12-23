@@ -1,27 +1,4 @@
-import { notFound } from 'next/navigation';
-import { createAdminClient } from '@/lib/supabase/admin';
-import TVDownloadClient from './TVDownloadClient';
-
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
-
-interface Props {
-  params: { slug: string };
-}
-
-export default async function TVSeriesDownloadPage({ params }: Props) {
-  const { slug } = params;
-  const supabase = createAdminClient();
-
-  const { data: series, error } = await supabase
-    .from('movies')
-    .select('*')
-    .eq('slug', slug)
-    .single();
-
-  if (error || !series) {
-    notFound();
-  }
-
-  return <TVDownloadClient series={series} />;
+import {redirect} from 'next/navigation';
+export default function TVDownloadPage({params,searchParams}:{params:{slug:string};searchParams:{season?:string;episode?:string}}){
+ const q=new URLSearchParams({download:params.slug});if(searchParams.season)q.set('season',searchParams.season);if(searchParams.episode)q.set('episode',searchParams.episode);redirect('/membership?'+q.toString());
 }

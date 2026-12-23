@@ -41,7 +41,10 @@ export default function AuthModal() {
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
+  const [username,setUsername]=useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const fullName = [firstName.trim(),lastName.trim()].filter(Boolean).join(' ');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
@@ -64,7 +67,7 @@ export default function AuthModal() {
         setSuccessMessage('');
         setEmail('');
         setPassword('');
-        setFullName('');
+        setUsername('');setFirstName('');setLastName('');
         setLoading(false);
         setMode('login');
       }, 300);
@@ -83,8 +86,8 @@ export default function AuthModal() {
     try {
       if (mode === 'signup') {
         // Validate name
-        if (!fullName.trim()) {
-          setError('Please enter your full name.');
+        if (!firstName.trim() || !lastName.trim() || !/^[A-Za-z0-9_.-]{3,30}$/.test(username.trim())) {
+          setError('Enter first name, last name and a 3–30 character username.');
           setLoading(false);
           return;
         }
@@ -93,7 +96,8 @@ export default function AuthModal() {
           email,
           password,
           options: {
-            data: { full_name: fullName.trim() },
+            data: { username:username.trim(), full_name: fullName.trim(), first_name:firstName.trim(),last_name:lastName.trim() },
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(window.location.pathname+window.location.search)}`,
           },
         });
         if (error) throw error;
@@ -147,7 +151,7 @@ export default function AuthModal() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(window.location.pathname+window.location.search)}`,
       },
     });
     if (error) setError(getFriendlyError(error.message));
@@ -158,7 +162,7 @@ export default function AuthModal() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'apple',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(window.location.pathname+window.location.search)}`,
       },
     });
     if (error) setError(getFriendlyError(error.message));
@@ -187,7 +191,7 @@ export default function AuthModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/80 backdrop-blur-sm animate-fade-in"
@@ -346,17 +350,11 @@ export default function AuthModal() {
               <form onSubmit={handleEmailAuth} className="space-y-4">
                 {mode === 'signup' && (
                   <div>
-                    <label htmlFor="auth-fullname" className="block text-sm font-medium text-dark-300 mb-1.5">
-                      Full Name
-                    </label>
-                    <input
-                      id="auth-fullname"
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-dark-500 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 transition-all"
-                      placeholder="Your name"
-                    />
+                    <label className="block text-sm text-gray-300 mb-3">Username<input required minLength={3} maxLength={30} pattern="[A-Za-z0-9_.-]+" autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} className="block w-full mt-1 rounded-xl bg-white/5 border border-white/10 px-3 py-3 text-white"/></label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="text-sm text-gray-300">First name<input required autoComplete="given-name" value={firstName} onChange={e=>setFirstName(e.target.value)} className="block w-full mt-1 rounded-xl bg-white/5 border border-white/10 px-3 py-3 text-white"/></label>
+                      <label className="text-sm text-gray-300">Last name<input required autoComplete="family-name" value={lastName} onChange={e=>setLastName(e.target.value)} className="block w-full mt-1 rounded-xl bg-white/5 border border-white/10 px-3 py-3 text-white"/></label>
+                    </div>
                   </div>
                 )}
 

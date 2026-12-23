@@ -8,7 +8,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { createClient } from '@/lib/supabase/client';
 import PricingModal from '@/components/payment/PricingModal';
 import DataFreeNoticeModal from '@/components/ui/DataFreeNoticeModal';
-import StreamScoreAndReactions from '@/components/ui/StreamScoreAndReactions';
+import MediaCommunity from '@/components/ui/MediaCommunity';
+import usePlayback from '@/components/membership/usePlayback';
+import {QUOTA_MESSAGE} from '@/lib/plans';
 import StreamVersionButtons from '@/components/stream/StreamVersionButtons';
 import { containsUsableStream } from '@/lib/streamChannels';
 
@@ -89,6 +91,7 @@ function getEmbedUrl(server: ServerOption | null): string {
 export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVClientProps) {
   const { user, openAuthModal } = useAuth();
   const router = useRouter();
+  const playback = usePlayback();
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const [showPricing, setShowPricing] = useState(false);
   const [hasVipAccess, setHasVipAccess] = useState(false);
@@ -186,6 +189,8 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
   const selectedIndex = activeServerIdx < episodeServers.length ? activeServerIdx : 0;
   const currentServer = episodeServers[selectedIndex];
   const embedUrl = currentServer ? getEmbedUrl(currentServer) : null;
+  const start=(idx:number,s=currentSeason,e=currentEpisode)=>{if(!s||!e)return;setIsPlaying(true);playback.play({id:series.id,version:idx,season:s.season_number,episode:e.episode_number,mode:streamMode});};
+  useEffect(()=>{playback.reset();setIsPlaying(false);},[series.id,streamMode,playback.reset]);
 
   const seriesInitials = series.title
     .split(' ')
@@ -210,10 +215,10 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
         {/* Main Grid: PC (2 columns: Player Left, Controls Right), Mobile (Stacked) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div className="flex flex-col gap-4 items-stretch">
 
           {/* LEFT: Video Player Screen */}
-          <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
+          <div className="w-full flex flex-col gap-4">
 
             <div
               ref={playerContainerRef}
@@ -227,10 +232,10 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
               </div>
 
               {/* If playing: render iframe */}
-              {isPlaying && embedUrl ? (
+              {isPlaying && playback.url ? (
                 <iframe
                   key={`${currentSeason.season_number}-${currentEpisode?.episode_number}-${selectedIndex}-${embedUrl}`}
-                  src={embedUrl}
+                  src={playback.url}
                   title={`${series.title} streaming player`}
                   className="w-full h-full border-0 relative z-10"
                   allowFullScreen
@@ -243,7 +248,7 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
                   style={{
                     backgroundImage: `linear-gradient(to bottom, rgba(10,10,12,0.4), rgba(10,10,12,0.85)), url(${series.backdrop_url || series.poster_url || '/placeholder-backdrop.jpg'})`
                   }}
-                  onClick={() => { if (embedUrl) setIsPlaying(true); }}
+                  onClick={() => { if (embedUrl) start(selectedIndex); }}
                 >
                   {/* Purple Circle Play Button */}
                   <div className="flex flex-col items-center gap-2 group/play hover:scale-110 transition-transform duration-300">
@@ -252,7 +257,7 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
                         <path d="M8 5v14l11-7z" />
                       </svg>
                     </div>
-                    <span className="text-sm font-semibold text-white/90 group-hover/play:text-white">{embedUrl ? 'Play Episode' : 'Not available yet'}</span>
+                    <span className="text-sm font-semibold text-white/90 group-hover/play:text-white">{playback.loading ? 'Authorizing…' : embedUrl ? 'Play Episode' : 'Not available yet'}</span>
                   </div>
                 </div>
               )}
@@ -261,7 +266,7 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
           </div>
 
           {/* RIGHT: Controls (Seasons, Servers, Episodes) */}
-          <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-6">
+          <div className="w-full flex flex-col gap-4">
 
             {/* 1. SEASONS Selector Bar */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
@@ -274,11 +279,11 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
                       setSelectedSeasonIdx(idx);
                       setActiveEpisodeIdx(0);
                       setActiveServerIdx(0);
-                      setIsPlaying(true);
+                      playback.reset();setIsPlaying(false);
                     }}
                     className={`px-5 py-2.5 rounded-xl text-xs font-bold tracking-wider uppercase transition-all duration-200 flex-shrink-0 ${
                       isActive
-                        ? 'bg-[#00ff73] text-black shadow-lg shadow-[#00ff73]/25 font-extrabold scale-[1.02]'
+                        ? 'bg-gradient-to-r from-blue-600 via-violet-600 to-pink-500 text-white shadow-lg shadow-violet-500/25 font-extrabold scale-[1.02]'
                         : 'bg-dark-800/90 hover:bg-dark-700 text-white border border-white/10'
                     }`}
                   >
@@ -288,15 +293,17 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
               })}
             </div>
 
+            {playback.error&&<div role="alert" className="text-amber-300 text-sm">{playback.error}</div>}
+            {(playback.access==='preview'||playback.access==='blocked')&&<div role="alert" className="bg-violet-950/50 border border-violet-500/40 rounded-xl p-4 text-sm">{QUOTA_MESSAGE} <Link className="text-violet-300 underline" href="/membership">Get premium membership today</Link></div>}
             <StreamVersionButtons versions={episodeServers} activeIndex={selectedIndex} onSelect={idx => {
               setActiveServerIdx(idx);
-              setIsPlaying(true);
+              start(idx);
             }} />
 
             {/* 3. EPISODES Selector Grid */}
             <div>
               <h3 className="text-xs font-bold text-gray-400 tracking-wider uppercase mb-2">EPISODES</h3>
-              <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 max-h-[340px] overflow-y-auto pr-1 scrollbar-hide">
+              <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 xl:grid-cols-10 gap-2.5 max-h-[340px] overflow-y-auto pr-1 scrollbar-hide">
                 {currentSeason.episodes.map((ep, idx) => {
                   const isActive = idx === activeEpisodeIdx;
                   const isUnreleased = ep.is_unreleased;
@@ -319,11 +326,11 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
                       onClick={() => {
                         setActiveEpisodeIdx(idx);
                         setActiveServerIdx(0);
-                        setIsPlaying(true);
+                        playback.reset();setIsPlaying(false);
                       }}
                       className={`py-3 px-2 rounded-xl text-xs font-bold transition-all duration-200 text-center ${
                         isActive
-                          ? 'bg-[#00ff73] text-black font-extrabold shadow-md shadow-[#00ff73]/20 scale-105'
+                          ? 'bg-gradient-to-r from-blue-600 via-violet-600 to-pink-500 text-white font-extrabold shadow-md shadow-violet-500/20 scale-105'
                           : 'bg-white/5 text-white hover:bg-white/10 border border-white/10'
                       }`}
                     >
@@ -350,22 +357,23 @@ export default function WatchTVClient({ series, initialMode = 'free' }: WatchTVC
           </div>
 
           <div className="flex items-center justify-center">
-            <StreamScoreAndReactions rating={series.rating} mediaId={series.id} />
+            
           </div>
 
           <div className="flex items-center gap-3">
             <Link
-              href={`/download/tv-series/${series.slug}`}
+              href={`/download/tv-series/${series.slug}?season=${currentSeason?.season_number||1}&episode=${currentEpisode?.episode_number||1}`}
               className="relative inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-white text-xs sm:text-sm tracking-wide transition-all duration-300 bg-gradient-to-r from-[#FF1E56] via-[#FF0055] to-[#E60067] hover:from-[#FF0040] hover:via-[#E6004C] hover:to-[#CC005B] shadow-[0_4px_20px_rgba(255,30,86,0.35)] hover:shadow-[0_6px_25px_rgba(255,30,86,0.5)] hover:-translate-y-0.5 active:scale-[0.97] group"
             >
               <svg className="w-4 h-4 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              <span>Download</span>
+              <span>Download S{currentSeason?.season_number || 1} EP{currentEpisode?.episode_number || 1}</span>
             </Link>
           </div>
         </div>
 
+        <MediaCommunity media={series.id+":"+ (currentSeason?.season_number || 1)+":"+(currentEpisode?.episode_number || 1)} sharePath={"/tv-series/"+series.slug} />
         <DataFreeNoticeModal
           isOpen={showDataFreeNotice}
           onClose={handleCloseDataFreeNotice}

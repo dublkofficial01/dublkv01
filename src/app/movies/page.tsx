@@ -15,6 +15,7 @@ export default function CatalogPage() {
   const supabase = createClient();
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("sort") === "rating") setSortBy("rating");
     async function fetchMovies() {
       const { data, error } = await supabase
         .from('movies')
